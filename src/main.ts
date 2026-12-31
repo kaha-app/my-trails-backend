@@ -20,7 +20,18 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const express = app.getHttpAdapter().getInstance();
   express.disable('x-powered-by');
-  if (process.env.TRUST_PROXY === 'true') express.set('trust proxy', 1);
+  const trustProxyHopsValue =
+    process.env.TRUST_PROXY_HOPS ??
+    (process.env.TRUST_PROXY === 'true' ? '2' : '0');
+  const trustProxyHops = Number(trustProxyHopsValue);
+  if (
+    !Number.isInteger(trustProxyHops) ||
+    trustProxyHops < 0 ||
+    trustProxyHops > 10
+  ) {
+    throw new Error('TRUST_PROXY_HOPS must be an integer between 0 and 10');
+  }
+  if (trustProxyHops > 0) express.set('trust proxy', trustProxyHops);
 
   app.use((req: any, res: any, next: any) => {
     const isSwaggerDocument = req.path === '/api' || req.path === '/api/';
@@ -47,6 +58,7 @@ async function bootstrap() {
   });
 
   const attempts = new Map<string, { count: number; resetAt: number }>();
+  let lastAttemptCleanup = 0;
   app.use('/api/auth', (req: any, res: any, next: any) => {
     if (
       ![
@@ -60,6 +72,12 @@ async function bootstrap() {
     )
       return next();
     const now = Date.now();
+    if (now - lastAttemptCleanup >= 60 * 1000) {
+      for (const [attemptKey, attempt] of attempts) {
+        if (attempt.resetAt <= now) attempts.delete(attemptKey);
+      }
+      lastAttemptCleanup = now;
+    }
     const key = `${req.ip}:${req.path}`;
     const record = attempts.get(key);
     const current =

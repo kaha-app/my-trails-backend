@@ -36,12 +36,25 @@ export class AuthController {
 
   @Post('forgot-password')
   @HttpCode(202)
+  @ApiOperation({ summary: 'Request a password reset code by email' })
+  @ApiResponse({
+    status: 202,
+    description: 'Request accepted; an email is sent when the account exists',
+  })
+  @ApiResponse({ status: 400, description: 'Invalid email address' })
+  @ApiResponse({ status: 503, description: 'Email recovery is unavailable' })
   forgot(@Body() body: ForgotPasswordDto) {
     return this.recovery.request(body.email);
   }
 
   @Post('reset-password')
   @HttpCode(200)
+  @ApiOperation({ summary: 'Reset a password with an emailed reset code' })
+  @ApiResponse({ status: 200, description: 'Password updated' })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid, expired, or already-used reset code',
+  })
   reset(@Body() body: ResetPasswordDto) {
     return this.recovery.reset(body);
   }

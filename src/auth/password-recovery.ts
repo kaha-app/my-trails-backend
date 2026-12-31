@@ -4,7 +4,7 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { PickType } from '@nestjs/swagger';
+import { ApiProperty, PickType } from '@nestjs/swagger';
 import { IsString, Matches } from 'class-validator';
 import { createHash, randomBytes } from 'node:crypto';
 import { createTransport } from 'nodemailer';
@@ -18,6 +18,10 @@ export class ForgotPasswordDto extends PickType(SignupDto, [
 export class ResetPasswordDto extends PickType(SignupDto, [
   'password',
 ] as const) {
+  @ApiProperty({
+    description: 'One-time hexadecimal password reset code from the email',
+    example: '0123456789abcdef0123456789abcdef',
+  })
   @IsString()
   @Matches(/^[0-9a-f]{32}$/)
   code: string;
