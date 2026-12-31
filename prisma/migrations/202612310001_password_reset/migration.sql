@@ -1,0 +1,6 @@
+CREATE TABLE "PasswordReset" (
+  "userId" BIGINT PRIMARY KEY REFERENCES "User"("id") ON DELETE CASCADE,
+  "digest" TEXT NOT NULL UNIQUE,
+  "expiresAt" TIMESTAMP(3) NOT NULL,
+  "tokenVersion" INTEGER NOT NULL
+);

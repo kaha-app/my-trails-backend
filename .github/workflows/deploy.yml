@@ -81,6 +81,21 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
+      - name: Install password recovery configuration
+        env:
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          RESET_EMAIL_FROM: ${{ secrets.RESET_EMAIL_FROM }}
+          DEPLOY_TARGET: ${{ secrets.DEPLOY_SSH_USER }}@${{ secrets.DEPLOY_SSH_HOST }}
+        run: |
+          for name in GMAIL_APP_PASSWORD RESET_EMAIL_FROM; do
+            value=${!name}
+            if [[ -z "$value" || "$value" == *$'\n'* || "$value" == *$'\r'* ]]; then
+              echo "::error::$name must be a nonempty single-line production secret"
+              exit 1
+            fi
+          done
+          printf 'GMAIL_APP_PASSWORD=%s\nRESET_EMAIL_FROM=%s\n' "$GMAIL_APP_PASSWORD" "$RESET_EMAIL_FROM" |
+            ssh "$DEPLOY_TARGET" 'set -eu; cd "$HOME/my-trails-backend"; umask 077; tmp=$(mktemp .recovery.env.XXXXXX); trap '\''rm -f "$tmp"'\'' EXIT; cat > "$tmp"; mv -f "$tmp" .recovery.env'
       - name: Upload deployment manifest
         run: scp docker-compose.production.yml "${{ secrets.DEPLOY_SSH_USER }}@${{ secrets.DEPLOY_SSH_HOST }}:/home/${{ secrets.DEPLOY_SSH_USER }}/my-trails-backend/docker-compose.yml"
       - name: Deploy verified image

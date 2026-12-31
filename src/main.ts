@@ -49,7 +49,13 @@ async function bootstrap() {
   const attempts = new Map<string, { count: number; resetAt: number }>();
   app.use('/api/auth', (req: any, res: any, next: any) => {
     if (
-      !['/login', '/signup', '/refresh'].includes(req.path) ||
+      ![
+        '/login',
+        '/signup',
+        '/refresh',
+        '/forgot-password',
+        '/reset-password',
+      ].includes(req.path.toLowerCase().replace(/\/$/, '')) ||
       req.method !== 'POST'
     )
       return next();

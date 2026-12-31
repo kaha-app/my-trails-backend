@@ -118,6 +118,7 @@ model User {
   updatedAt     DateTime   @updatedAt
   deletedAt     DateTime?
   tokenVersion  Int        @default(0)
+  passwordReset PasswordReset?
 
   // Relations
   trailReviews             TrailReview[]
@@ -137,6 +138,14 @@ model User {
   @@index([phone])
   @@index([role])
   @@index([status])
+}
+
+model PasswordReset {
+  userId BigInt @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  digest String @unique
+  expiresAt DateTime
+  tokenVersion Int
 }
 
 model Trail {

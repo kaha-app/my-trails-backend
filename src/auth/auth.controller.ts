@@ -15,6 +15,11 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
+import {
+  PasswordRecovery,
+  ForgotPasswordDto,
+  ResetPasswordDto,
+} from './password-recovery';
 import { LoginDto } from './dto/login.dto';
 import { SignupDto } from './dto/signup.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -24,7 +29,22 @@ import { JwtAuthGuard } from './guards/jwt.guard';
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private recovery: PasswordRecovery,
+  ) {}
+
+  @Post('forgot-password')
+  @HttpCode(202)
+  forgot(@Body() body: ForgotPasswordDto) {
+    return this.recovery.request(body.email);
+  }
+
+  @Post('reset-password')
+  @HttpCode(200)
+  reset(@Body() body: ResetPasswordDto) {
+    return this.recovery.reset(body);
+  }
 
   @Post('signup')
   @HttpCode(HttpStatus.CREATED)
