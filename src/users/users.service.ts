@@ -190,6 +190,22 @@ export class UsersService {
     });
   }
 
+  async softDelete(id: bigint, expectedTokenVersion: number) {
+    const result = await this.prisma.user.updateMany({
+      where: {
+        id,
+        status: 'active',
+        tokenVersion: expectedTokenVersion,
+      },
+      data: {
+        status: 'deleted',
+        deletedAt: new Date(),
+        tokenVersion: { increment: 1 },
+      },
+    });
+    return result.count === 1;
+  }
+
   async rotateTokenVersion(id: bigint, expectedVersion: number) {
     const result = await this.prisma.user.updateMany({
       where: { id, tokenVersion: expectedVersion },

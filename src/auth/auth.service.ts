@@ -225,4 +225,31 @@ export class AuthService {
       message: 'Password changed successfully',
     };
   }
+
+  async deleteAccount(userId: bigint, email: string, password: string) {
+    const user = await this.usersService.findByIdWithPassword(userId);
+    if (
+      !user ||
+      user.status !== 'active' ||
+      !user.passwordHash ||
+      user.email.toLowerCase() !== email.trim().toLowerCase()
+    ) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const passwordMatches = await bcrypt.compare(password, user.passwordHash);
+    if (!passwordMatches) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const deleted = await this.usersService.softDelete(
+      user.id,
+      user.tokenVersion,
+    );
+    if (!deleted) {
+      throw new UnauthorizedException('Account changed; please sign in again');
+    }
+
+    return { message: 'Account deleted successfully' };
+  }
 }

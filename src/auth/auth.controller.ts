@@ -1,6 +1,7 @@
 import {
   Controller,
   Post,
+  Delete,
   Body,
   HttpCode,
   HttpStatus,
@@ -24,6 +25,7 @@ import { LoginDto } from './dto/login.dto';
 import { SignupDto } from './dto/signup.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { DeleteAccountDto } from './dto/delete-account.dto';
 import { JwtAuthGuard } from './guards/jwt.guard';
 
 @ApiTags('Auth')
@@ -155,6 +157,24 @@ export class AuthController {
       changePasswordDto.oldPassword,
       changePasswordDto.newPassword,
       changePasswordDto.confirmPassword,
+    );
+  }
+
+  @Delete('account')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('access-token')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Soft-delete the current user account' })
+  @ApiResponse({ status: 200, description: 'Account soft-deleted' })
+  @ApiResponse({ status: 401, description: 'Email or password is incorrect' })
+  async deleteAccount(
+    @Request() req: any,
+    @Body() deleteAccountDto: DeleteAccountDto,
+  ) {
+    return this.authService.deleteAccount(
+      req.user.id,
+      deleteAccountDto.email,
+      deleteAccountDto.password,
     );
   }
 }

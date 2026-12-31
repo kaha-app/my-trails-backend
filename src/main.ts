@@ -60,17 +60,18 @@ async function bootstrap() {
   const attempts = new Map<string, { count: number; resetAt: number }>();
   let lastAttemptCleanup = 0;
   app.use('/api/auth', (req: any, res: any, next: any) => {
-    if (
-      ![
-        '/login',
-        '/signup',
-        '/refresh',
-        '/forgot-password',
-        '/reset-password',
-      ].includes(req.path.toLowerCase().replace(/\/$/, '')) ||
-      req.method !== 'POST'
-    )
-      return next();
+    const path = req.path.toLowerCase().replace(/\/$/, '');
+    const limitedPost = [
+      '/login',
+      '/signup',
+      '/refresh',
+      '/forgot-password',
+      '/reset-password',
+    ].includes(path);
+    const limitedRequest =
+      (limitedPost && req.method === 'POST') ||
+      (path === '/account' && req.method === 'DELETE');
+    if (!limitedRequest) return next();
     const now = Date.now();
     if (now - lastAttemptCleanup >= 60 * 1000) {
       for (const [attemptKey, attempt] of attempts) {
